@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WOLFFY 3.0 | Wish You Were Here - Pink Floyd</title>
+    
+    <!-- Fonts: Outfit (UI), Playfair Display (Surreal), Space Mono (HUD) -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        floyd: {
+                            bg: '#0f172a', /* Deep Slate Night */
+                            panel: '#1e293b', /* Slate Panel */
+                            border: '#334155',
+                            fire: '#ea580c', /* Burning Orange */
+                            ember: '#f97316', /* Bright Orange */
+                            smoke: '#cbd5e1', /* Ash White */
+                            void: '#020617'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                        surreal: ['"Playfair Display"', 'serif'],
+                        mono: ['"Space Mono"', 'monospace']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { 
+            background-color: #0f172a; color: #cbd5e1; overflow: hidden; 
+            font-family: 'Outfit', sans-serif; user-select: none; 
+        }
+
+        /* SURREAL DESERT BACKGROUNDS */
+        .desert-dust {
+            position: fixed; inset: 0; pointer-events: none; z-index: 1; opacity: 0.15;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            mix-blend-mode: color-dodge;
+        }
+        .fire-glow {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 50vh; pointer-events: none; z-index: 0;
+            background: radial-gradient(ellipse at 50% 100%, rgba(234, 88, 12, 0.15) 0%, transparent 70%);
+        }
+
+        /* SLIDE SYSTEM */
+        .slide-container { display: flex; flex-direction: column; overflow-y: auto; height: calc(100vh - 100px); scroll-behavior: smooth; position: relative; z-index: 10; }
+        .slide { display: none; opacity: 0; width: 100%; min-height: 100%; flex-direction: column; align-items: center; justify-content: center; padding: 40px 20px; transition: opacity 0.6s ease; }
+        .slide.active { display: flex; opacity: 1; animation: surrealFade 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+        .slide::before, .slide::after { content: ''; margin: auto; }
+
+        @keyframes surrealFade {
+            0% { opacity: 0; filter: contrast(150%) blur(4px); transform: scale(1.02); }
+            100% { opacity: 1; filter: contrast(100%) blur(0); transform: scale(1); }
+        }
+
+        /* UI ELEMENTS */
+        .floyd-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(203, 213, 225, 0.1);
+            border-bottom: 2px solid #ea580c;
+            border-radius: 4px;
+            box-shadow: 0 20px 50px rgba(2, 6, 23, 0.9), inset 0 0 20px rgba(234, 88, 12, 0.05);
+        }
+
+        /* ACTIVE VOCABULARY (Postcards) */
+        .vocab-card {
+            background: #cbd5e1; color: #020617; padding: 12px 16px; border-radius: 2px;
+            font-family: 'Playfair Display', serif; font-weight: bold; font-size: 15px; font-style: italic;
+            cursor: pointer; transition: all 0.3s;
+            border: 1px solid #94a3b8; box-shadow: 3px 3px 10px rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .vocab-card:hover { border-color: #ea580c; color: #ea580c; transform: translateY(-3px) rotate(-1deg); box-shadow: 5px 5px 15px rgba(234, 88, 12, 0.3); }
+        .vocab-card.selected { background: #ea580c; color: #fff; border-color: #ea580c; box-shadow: 0 0 20px rgba(234, 88, 12, 0.6); transform: scale(1.05); }
+        .vocab-card.used { opacity: 0.3; pointer-events: none; filter: sepia(1); box-shadow: none; transform: scale(0.95); }
+
+        .floyd-dropzone {
+            background: #020617; padding: 0; border-radius: 4px;
+            border: 1px solid #334155; color: #94a3b8; cursor: pointer;
+            transition: all 0.4s ease; position: relative; overflow: hidden;
+            box-shadow: inset 0 5px 15px rgba(0,0,0,0.8);
+            display: flex; flex-direction: column;
+        }
+        .floyd-dropzone:hover { border-color: #ea580c; background: rgba(234, 88, 12, 0.05); }
+        .floyd-img { width: 100%; flex: 1; background: transparent; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 16px; }
+        .floyd-text { transition: all 0.5s ease; color: #94a3b8; font-style: italic; line-height: 1.5; font-family: 'Playfair Display', serif; font-size: 16px; text-align: center; }
+        
+        .drop-slot {
+            height: 38px; background: #0f172a;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Space Mono', monospace; font-size: 11px; color: #64748b;
+            text-transform: uppercase; transition: all 0.3s;
+        }
+        .floyd-dropzone:hover .drop-slot { color: #ea580c; }
+
+        .floyd-dropzone.matched { pointer-events: none; border: 1px solid #ea580c; box-shadow: 0 0 20px rgba(234, 88, 12, 0.2); }
+        .floyd-dropzone.matched .floyd-text { color: #cbd5e1; text-shadow: 0 0 10px rgba(234, 88, 12, 0.4); }
+        .floyd-dropzone.matched .drop-slot { background: #ea580c; color: #fff; font-weight: bold; font-size: 14px; font-family: 'Playfair Display', serif; font-style: italic; border-top: none; }
+
+        /* BUTTONS */
+        .btn-fire {
+            background: linear-gradient(135deg, #ea580c, #9a3412); color: #fff; font-family: 'Outfit', sans-serif; font-weight: 800;
+            padding: 14px 32px; border-radius: 4px; transition: all 0.3s; text-transform: uppercase; letter-spacing: 2px;
+            box-shadow: 0 4px 15px rgba(234, 88, 12, 0.3); border: none;
+        }
+        .btn-fire:hover { filter: brightness(1.2); box-shadow: 0 8px 25px rgba(234, 88, 12, 0.5); transform: translateY(-2px); }
+        .btn-fire:active { transform: translateY(2px); }
+
+        .rec-glow { animation: recPulse 1.5s infinite; }
+        @keyframes recPulse { 0% { box-shadow: 0 0 5px rgba(234, 88, 12, 0.4); } 50% { box-shadow: 0 0 20px rgba(234, 88, 12, 0.9); } 100% { box-shadow: 0 0 5px rgba(234, 88, 12, 0.4); } }
+
+        .shake { animation: shake 0.4s both; border-color: #ef4444 !important; color: #ef4444 !important; }
+        @keyframes shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
+
+        /* THE PRISM/LENS (Grammar Lever) */
+        .lever-container { width: 150px; height: 50px; background: #020617; border: 2px solid #334155; border-radius: 25px; position: relative; cursor: pointer; display: flex; align-items: center; padding: 0 4px; box-shadow: inset 0 5px 15px rgba(0,0,0,0.8); }
+        .lever-knob { width: 38px; height: 38px; background: #64748b; border-radius: 50%; z-index: 10; transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 2px 10px rgba(0,0,0,0.8); }
+        .lever-state-left .lever-knob { transform: translateX(0); }
+        .lever-state-right .lever-knob { transform: translateX(100px); background: #ea580c; box-shadow: 0 0 20px rgba(234, 88, 12, 0.8); }
+
+        /* LYRIC HACKER */
+        .lyric-hl { color: #94a3b8; cursor: pointer; border-bottom: 2px dotted #475569; transition: 0.3s; padding: 0 4px; font-style: italic; font-weight: bold;}
+        .lyric-hl:hover { color: #ea580c; text-shadow: 0 0 15px rgba(234, 88, 12, 0.5); border-bottom-color: #ea580c; }
+        .lyric-hl.active { color: #fff; background: #ea580c; border-bottom: 2px solid #ea580c; text-shadow: none; font-style: normal; border-radius: 2px;}
+
+        /* UTILS */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .vinyl-spin { animation: spin 5s linear infinite; }
+        .paused { animation-play-state: paused; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        .drawer-left { transform: translateX(-100%); transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .drawer-left.open { transform: translateX(0); }
+    </style>
+</head>
+<body class="h-screen w-screen relative overflow-hidden flex flex-col">
+
+    <div class="desert-dust"></div>
+    <div class="fire-glow"></div>
+
+    <!-- BACKGROUND WATERMARKS -->
+    <i class="fa-solid fa-fire fixed top-10 right-10 text-white opacity-[0.02] text-[25vw] rotate-12 pointer-events-none z-0"></i>
+
+    <!-- TEACHER TOOLSET -->
+    <aside id="teacher-panel" class="fixed top-0 left-0 h-full w-full md:w-[450px] bg-floyd-void border-r border-floyd-border z-[60] drawer-left flex flex-col shadow-[20px_0_50px_rgba(0,0,0,0.9)] pb-[100px]">
+        <div class="p-6 border-b border-floyd-border flex justify-between items-center bg-[#0a0f1c]">
+            <h2 class="font-surreal font-bold text-2xl text-floyd-fire uppercase tracking-widest"><i class="fa-solid fa-record-vinyl mr-2"></i>Studio</h2>
+            <button onclick="toggleTeacher()" class="text-gray-500 hover:text-white text-2xl"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        
+        <div class="p-6 border-b border-floyd-border bg-floyd-panel">
+            <p class="text-[10px] font-mono text-gray-400 uppercase font-bold tracking-widest mb-4">Instant Feedback</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="praise('PROFOUND')" class="bg-transparent border border-floyd-fire text-floyd-fire py-3 text-xs font-bold rounded hover:bg-floyd-fire hover:text-white transition-colors font-sans tracking-widest uppercase">PROFOUND</button>
+                <button onclick="praise('SURREAL')" class="bg-transparent border border-floyd-smoke text-floyd-smoke py-3 text-xs font-bold rounded hover:bg-floyd-smoke hover:text-black transition-colors font-sans tracking-widest uppercase">SURREAL</button>
+            </div>
+        </div>
+
+        <div class="flex-1 p-6 relative flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <p class="text-[10px] font-mono text-gray-400 uppercase font-bold tracking-widest">Studio Notes</p>
+                <button onclick="document.getElementById('notes').value=''" class="text-xs text-floyd-fire hover:text-white font-bold uppercase"><i class="fa-solid fa-trash mr-1"></i></button>
+            </div>
+            <textarea id="notes" class="flex-1 w-full bg-floyd-void border border-floyd-border rounded p-4 text-white font-mono text-lg leading-relaxed resize-none focus:outline-none focus:border-floyd-fire shadow-inner" placeholder="Log embedded question errors here..."></textarea>
+        </div>
+    </aside>
+
+    <!-- PRAISE OVERLAY -->
+    <div id="praise-overlay" class="fixed inset-0 z-[100] pointer-events-none flex items-center justify-center opacity-0 transition-opacity duration-300">
+        <h1 id="praise-text" class="text-5xl md:text-8xl font-black font-surreal italic text-white tracking-widest uppercase drop-shadow-[0_0_30px_rgba(234,88,12,0.8)] transform scale-50 transition-transform duration-500 text-center">PROFOUND</h1>
+    </div>
+
+    <!-- MAIN SLIDE CONTAINER -->
+    <main id="stage" class="flex-1 overflow-y-auto hide-scroll pb-32 slide-container">
+        
+        <!-- TRACK 01: COVER -->
+        <section class="slide active">
+            <div class="floyd-panel p-10 max-w-4xl w-full flex flex-col md:flex-row items-center gap-12 relative overflow-visible">
+                <div class="relative w-64 h-64 md:w-80 md:h-80 shrink-0 group">
+                    <div class="absolute inset-y-0 right-0 w-full h-full rounded-full bg-[#020617] border-8 border-[#0f172a] flex items-center justify-center vinyl-spin shadow-2xl transition-transform duration-700 group-hover:translate-x-12 z-10">
+                        <div class="w-24 h-24 rounded-full bg-floyd-fire/20 border-2 border-floyd-fire flex flex-col items-center justify-center shadow-inner relative z-10 backdrop-blur-sm">
+                            <div class="w-4 h-4 rounded-full bg-floyd-void border border-floyd-fire"></div>
+                        </div>
+                        <div class="absolute inset-2 rounded-full border border-white/5"></div>
+                        <div class="absolute inset-6 rounded-full border border-white/5"></div>
+                    </div>
+                    <img src="https://i.scdn.co/image/ab67616d0000b2735d48e2f56d691f9a4e4b0bdf" alt="Wish You Were Here Cover" class="absolute inset-0 w-full h-full object-cover rounded shadow-[0_0_40px_rgba(234,88,12,0.3)] border border-[#1e293b] z-20 transition-transform duration-700 group-hover:scale-105 filter grayscale-[20%] hover:grayscale-0">
+                </div>
+                <div class="text-center md:text-left z-30">
+                    <span class="bg-floyd-fire text-white px-3 py-1 font-bold text-[10px] font-mono tracking-widest rounded-sm mb-4 inline-block uppercase shadow-[0_0_10px_rgba(234,88,12,0.5)]">B2 Upper-Intermediate</span>
+                    <h1 class="text-5xl md:text-7xl font-surreal font-bold leading-tight mb-2 tracking-wide text-white italic drop-shadow-[0_0_10px_rgba(234,88,12,0.4)]">Wish You<br>Were Here</h1>
+                    <p class="text-lg text-floyd-smoke font-sans uppercase tracking-[0.2em] mb-8 border-b border-floyd-border pb-4 inline-block">Pink Floyd</p>
+                    
+                    <div class="space-y-3 font-mono text-xs text-gray-400">
+                        <p><strong class="text-white">Focus:</strong> Embedded Questions & Perception</p>
+                        <p><strong class="text-white">Theme:</strong> Alienation, The Music Industry, Illusion</p>
+                        <p><strong class="text-white">Mission:</strong> Distinguish Heaven from Hell</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 02: BRIEFING -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 02: The Setup</h2>
+            <h1 class="font-surreal font-bold text-4xl md:text-6xl text-white mb-10 tracking-widest text-center italic">The Illusion</h1>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-4xl mx-auto text-left relative">
+                <div class="flex items-center gap-4 mb-8 border-b border-floyd-border pb-6">
+                    <i class="fa-solid fa-eye text-3xl text-floyd-smoke"></i>
+                    <h3 class="font-sans font-bold text-2xl text-white uppercase tracking-widest">Grammar Focus</h3>
+                </div>
+                <div class="space-y-6 text-xl leading-relaxed text-gray-300 font-sans">
+                    <p>In this lesson, we will explore the language of challenging reality.</p>
+                    <div class="bg-floyd-void p-6 rounded border border-floyd-border text-lg font-mono">
+                        We will master <strong class="text-floyd-fire font-bold">Embedded Questions</strong> used to ask people if they can truly perceive the difference between truth and illusion.<br><br>
+                        <span class="text-white text-sm">"Can you tell a fake friend from a real one?"<br>&rarr; "<u class="decoration-floyd-fire text-floyd-fire">Do you think you can tell</u> a fake friend from a real one?"</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 03: VIBE CHECK (THE PERCEPTION TEST) -->
+        <section class="slide">
+            <h1 class="font-surreal font-bold text-4xl md:text-6xl text-white mb-8 text-center tracking-widest italic">The Perception Test</h1>
+            <p class="text-xl font-sans text-gray-400 mb-12 text-center max-w-3xl">Before we start the song, let's test your perception. <strong class="text-white">Do you think you can tell the difference?</strong></p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+                <button onclick="vibe(this, 'Smile')" class="floyd-panel p-8 text-center hover:border-floyd-fire transition-all border-b-4 border-b-transparent mcq-btn group">
+                    <i class="fa-solid fa-masks-theater text-4xl text-gray-600 group-hover:text-floyd-fire mb-4 transition-colors"></i>
+                    <p class="text-lg font-sans font-bold text-white uppercase tracking-wider">A smile from a veil?</p>
+                    <p class="text-xs font-mono text-gray-500 mt-2 uppercase">Real joy vs. Hiding pain</p>
+                </button>
+                <button onclick="vibe(this, 'Friend')" class="floyd-panel p-8 text-center hover:border-white transition-all border-b-4 border-b-transparent mcq-btn group">
+                    <i class="fa-solid fa-users-viewfinder text-4xl text-gray-600 group-hover:text-white mb-4 transition-colors"></i>
+                    <p class="text-lg font-sans font-bold text-white uppercase tracking-wider">A friend from a fan?</p>
+                    <p class="text-xs font-mono text-gray-500 mt-2 uppercase">Loyalty vs. Convenience</p>
+                </button>
+                <button onclick="vibe(this, 'Truth')" class="floyd-panel p-8 text-center hover:border-floyd-fire transition-all border-b-4 border-b-transparent mcq-btn group">
+                    <i class="fa-solid fa-gem text-4xl text-gray-600 group-hover:text-floyd-fire mb-4 transition-colors"></i>
+                    <p class="text-lg font-sans font-bold text-white uppercase tracking-wider">Value from price?</p>
+                    <p class="text-xs font-mono text-gray-500 mt-2 uppercase">Worth vs. Money</p>
+                </button>
+            </div>
+            <div id="vibe-hub" class="hidden mt-10 p-6 bg-floyd-void rounded border-l-4 border-floyd-fire w-full max-w-5xl text-left shadow-lg">
+                <p class="text-floyd-fire font-mono text-[10px] font-bold uppercase mb-2 tracking-widest">Pre-Teaching Prompt</p>
+                <p class="text-xl font-sans text-white">Explain to your teacher: Which of these is the hardest to distinguish in modern society? Why?</p>
+            </div>
+        </section>
+
+        <!-- TRACK 04: TRIVIA -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 04: Behind the Scenes</h2>
+            <h1 class="font-surreal font-bold text-4xl md:text-5xl text-white mb-10 tracking-widest text-center italic">The Ghost in the Studio</h1>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-5xl">
+                <div class="floyd-panel p-8 flex flex-col justify-center border-l-4 border-floyd-smoke">
+                    <p class="text-xl font-sans text-gray-300 leading-relaxed mb-6">This song was written as a tribute to Syd Barrett, the band's founder who suffered a tragic mental breakdown. During the recording of this exact song, a strange overweight man with a shaved head and no eyebrows walked into the studio.</p>
+                    <p class="text-sm font-mono text-floyd-fire uppercase">Who was this man?</p>
+                </div>
+                <div class="flex flex-col gap-4">
+                    <button onclick="checkTrivia(this, false)" class="floyd-panel p-6 text-left hover:bg-floyd-void transition-colors border border-transparent">
+                        <span class="font-sans font-bold text-lg text-gray-400 uppercase tracking-wider">A. A crazy fan who broke in</span>
+                    </button>
+                    <button onclick="checkTrivia(this, true)" class="floyd-panel p-6 text-left hover:bg-floyd-void transition-colors border border-transparent">
+                        <span class="font-sans font-bold text-lg text-gray-400 uppercase tracking-wider">B. Syd Barrett himself</span>
+                    </button>
+                    <button onclick="checkTrivia(this, false)" class="floyd-panel p-6 text-left hover:bg-floyd-void transition-colors border border-transparent">
+                        <span class="font-sans font-bold text-lg text-gray-400 uppercase tracking-wider">C. The studio manager</span>
+                    </button>
+                </div>
+            </div>
+            <div id="trivia-hub" class="hidden mt-8 w-full max-w-5xl text-left bg-floyd-void p-6 border border-floyd-border rounded shadow-[0_0_15px_rgba(203,213,225,0.1)]">
+                <p class="text-gray-300 font-sans text-lg">Correct. It was Syd Barrett. He had changed so much that his own bandmates didn't recognize him at first. When they realized it was him while recording a song ABOUT him, several band members broke down in tears.</p>
+            </div>
+        </section>
+
+        <!-- TRACK 05: PRE-LISTENING (DEEP DIVE) -->
+        <section class="slide">
+            <h1 class="font-sans font-black text-3xl md:text-5xl text-white mb-6 tracking-widest text-center bg-floyd-fire px-8 py-3 uppercase inline-block rounded shadow-[0_0_20px_rgba(234,88,12,0.5)]">Deep Dive</h1>
+            <p class="text-2xl font-surreal italic text-gray-400 mb-12 text-center max-w-4xl">The Machine vs. The Artist.</p>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-4xl mx-auto border-t-4 border-floyd-smoke text-center shadow-2xl">
+                <p class="font-surreal font-bold italic text-3xl md:text-4xl text-white leading-tight mb-8 tracking-wider">"The album criticizes the music industry as a 'Machine' that eats artists and destroys their souls for profit. Do you think modern artists are forced to 'trade their heroes for ghosts'?"</p>
+                <div class="h-px w-full bg-floyd-border mb-8"></div>
+                <p class="font-mono text-floyd-smoke text-sm uppercase tracking-widest">Selling out vs. Staying true</p>
+            </div>
+        </section>
+
+        <!-- TRACK 06: ACTIVE VOCABULARY -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 06: Lexicon</h2>
+            <h1 class="font-surreal font-bold text-4xl md:text-5xl text-white mb-6 tracking-widest text-center italic">The Postcards</h1>
+            <p class="font-mono text-gray-500 text-xs mb-10 text-center uppercase tracking-widest">Select a postcard and place it on the correct definition.</p>
+
+            <div class="w-full max-w-5xl mx-auto flex flex-col md:flex-row gap-6 items-stretch justify-center">
+                <!-- Tags -->
+                <div class="flex flex-row md:flex-col gap-3 w-full md:w-1/4 justify-center flex-wrap md:flex-nowrap">
+                    <button class="vocab-card w-full py-3" id="card-tell" onclick="pickVocab(this, 'TO TELL')">TO TELL</button>
+                    <button class="vocab-card w-full py-3" id="card-veil" onclick="pickVocab(this, 'A VEIL')">A VEIL</button>
+                    <button class="vocab-card w-full py-3" id="card-trade" onclick="pickVocab(this, 'TO TRADE')">TO TRADE</button>
+                    <button class="vocab-card w-full py-3" id="card-role" onclick="pickVocab(this, 'WALK-ON PART')">WALK-ON PART</button>
+                </div>
+
+                <!-- Dropzones -->
+                <div class="grid grid-cols-2 gap-4 w-full md:w-3/4">
+                    <div class="floyd-dropzone h-36 md:h-40" onclick="dropVocab(this, 'TO TELL', 'vocab-hub-1', 'To Tell (from)', 'Are there situations where it is impossible to tell the truth from a lie?')">
+                        <div class="floyd-img"><p class="floyd-text">"To be able to recognize the difference between two things. To distinguish."</p></div>
+                        <div class="drop-slot">Place Card Here</div>
+                    </div>
+                    <div class="floyd-dropzone h-36 md:h-40" onclick="dropVocab(this, 'A VEIL', 'vocab-hub-1', 'A Veil', 'Why do people wear emotional veils instead of showing their true feelings?')">
+                        <div class="floyd-img"><p class="floyd-text">"A piece of cloth worn to hide the face; metaphorically, something that hides the truth."</p></div>
+                        <div class="drop-slot">Place Card Here</div>
+                    </div>
+                    <div class="floyd-dropzone h-36 md:h-40" onclick="dropVocab(this, 'TO TRADE', 'vocab-hub-1', 'To Trade', 'Have you ever traded your passion for financial security?')">
+                        <div class="floyd-img"><p class="floyd-text">"To exchange one thing for another. Often used when giving up something valuable."</p></div>
+                        <div class="drop-slot">Place Card Here</div>
+                    </div>
+                    <div class="floyd-dropzone h-36 md:h-40" onclick="dropVocab(this, 'WALK-ON PART', 'vocab-hub-1', 'A Walk-on Part', 'Would you rather have a walk-on part in a great project or be the boss of a boring one?')">
+                        <div class="floyd-img"><p class="floyd-text">"A very small role in a play or movie with no dialogue. Being insignificant."</p></div>
+                        <div class="drop-slot">Place Card Here</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="vocab-hub-1" class="hidden mt-8 w-full max-w-4xl text-left floyd-panel p-6 border-l-4 border-floyd-fire">
+                <div class="flex justify-between items-center mb-2 border-b border-floyd-border pb-2">
+                    <p class="text-white font-sans font-bold text-2xl tracking-wider uppercase" id="hub-title-1">Word</p>
+                    <span class="text-xs font-mono text-floyd-fire uppercase tracking-widest">Reflection Question</span>
+                </div>
+                <div class="bg-floyd-void p-4 border border-floyd-border rounded mt-4">
+                    <p class="text-white font-surreal italic text-xl md:text-2xl" id="hub-q-1">Question</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 07: DEBATE I -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 07: The Critique</h2>
+            <h1 class="font-surreal font-bold text-4xl md:text-5xl text-white mb-10 tracking-widest text-center italic">Debate I</h1>
+            
+            <div class="w-full max-w-4xl mx-auto">
+                <div class="floyd-panel p-10 border-l-4 border-floyd-smoke">
+                    <p class="font-sans font-black text-3xl mb-4 tracking-wider text-white uppercase">The Cage</p>
+                    <p class="font-sans text-gray-300 text-xl leading-relaxed mb-6">"Did you exchange a walk-on part in the war, for a lead role in a cage?"</p>
+                    <p class="font-sans font-bold text-floyd-fire text-2xl drop-shadow-[0_0_5px_rgba(234,88,12,0.5)]">What does the "lead role in a cage" represent in modern life? Is corporate success a type of comfortable cage?</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 08: DEBATE II -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 08: The Critique</h2>
+            <h1 class="font-surreal font-bold text-4xl md:text-5xl text-white mb-10 tracking-widest text-center italic">Debate II</h1>
+            
+            <div class="w-full max-w-4xl mx-auto">
+                <div class="floyd-panel p-10 border-l-4 border-white">
+                    <p class="font-sans font-black text-3xl mb-4 tracking-wider text-white uppercase">The Fish Bowl</p>
+                    <p class="font-sans text-gray-300 text-xl leading-relaxed mb-6">"We're just two lost souls swimming in a fish bowl, year after year... What have we found? The same old fears."</p>
+                    <p class="font-sans font-bold text-white text-2xl">Why do human beings often repeat the same routines and the "same old fears" year after year, instead of breaking the glass?</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 09: VISUAL MISSION -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 09: Pre-Screening</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">Visual Mission</h1>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-4xl mx-auto text-center border-t-2 border-floyd-border">
+                <i class="fa-solid fa-fire-flame-curved text-5xl text-floyd-fire mb-8 drop-shadow-[0_0_15px_rgba(234,88,12,0.6)]"></i>
+                <p class="font-surreal italic text-2xl md:text-4xl text-white leading-tight mb-8">"The album cover shows two businessmen shaking hands, but one of them is on fire. In the music industry (or corporate world), what does it mean when someone 'gets burned'?"</p>
+                <button onclick="document.getElementById('vis-hub').classList.remove('hidden'); shootConfetti();" class="btn-fire mt-4 text-sm">Reveal Metaphor</button>
+            </div>
+            <div id="vis-hub" class="hidden mt-10 w-full max-w-4xl bg-floyd-void p-6 border border-floyd-border text-left rounded shadow-[0_0_15px_rgba(234,88,12,0.2)]">
+                <p class="font-sans text-gray-300 text-lg">"Getting burned" means being betrayed or exploited. The man on fire is hiding his true feelings to close the deal, accepting the pain of selling out.</p>
+            </div>
+        </section>
+
+        <!-- TRACK 10: THE VIDEO -->
+        <section class="slide h-full">
+            <div class="flex justify-between items-end w-full max-w-5xl mb-6">
+                <div>
+                    <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-2">Track 10</h2>
+                    <h1 class="font-surreal font-bold text-3xl md:text-4xl text-white uppercase tracking-widest italic drop-shadow-[0_0_10px_rgba(234,88,12,0.5)]">Wish You Were Here</h1>
+                </div>
+                <span class="bg-red-600 text-white px-2 py-1 font-bold text-[10px] font-mono tracking-widest rounded uppercase shadow-[0_0_10px_rgba(220,38,38,0.5)]">AUDIO TAPE</span>
+            </div>
+            
+            <div class="w-full max-w-5xl overflow-hidden border-2 border-[#1e293b] shadow-[0_0_40px_rgba(0,0,0,0.9)] relative aspect-video bg-black rounded-lg">
+                <iframe class="absolute inset-0 w-full h-full grayscale-[20%]" src="https://www.youtube.com/embed/K6qj09OHvjw?rel=0" frameborder="0" allowfullscreen></iframe>
+            </div>
+        </section>
+
+        <!-- TRACK 11: FACT CHECK -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 11: Verification</h2>
+            <h1 class="font-sans font-black text-4xl md:text-5xl text-white mb-10 tracking-widest text-center uppercase">Fact Check</h1>
+            
+            <div class="floyd-panel p-10 w-full max-w-4xl mx-auto text-center border-t-2 border-floyd-border">
+                <p class="font-sans text-2xl text-white mb-10 leading-relaxed">
+                    "The intro of the song sounds like it is playing from an old AM radio in a car, before the clean acoustic guitar joins in."
+                </p>
+                <div class="flex gap-6 justify-center">
+                    <button onclick="checkTF(this, true, 'tf-hub')" class="btn-fire bg-transparent text-gray-500 border border-gray-700 hover:text-white">True</button>
+                    <button onclick="checkTF(this, false, 'tf-hub')" class="btn-fire bg-transparent text-gray-500 border border-gray-700 hover:text-white">False</button>
+                </div>
+            </div>
+            <div id="tf-hub" class="hidden mt-8 w-full max-w-4xl bg-floyd-void p-6 border-l-4 border-floyd-fire text-left shadow-[0_0_15px_rgba(234,88,12,0.2)]">
+                <p class="text-white text-lg font-sans">True! David Gilmour recorded the intro through a car radio to simulate the feeling of distance and alienation—like someone listening to music alone, wishing someone else was there.</p>
+            </div>
+        </section>
+
+        <!-- TRACK 12: LYRIC HACKER I -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 12</h2>
+            <h1 class="font-sans font-black text-4xl md:text-5xl text-white mb-6 tracking-widest text-center uppercase">Lyric Hacker I</h1>
+            <p class="font-mono text-gray-500 text-xs mb-10 text-center uppercase tracking-widest">Click the dashed text</p>
+
+            <div class="w-full max-w-4xl mx-auto floyd-panel p-10 md:p-14 text-center border-l-4 border-floyd-fire">
+                <div class="space-y-6 text-3xl font-surreal italic text-gray-300 leading-relaxed">
+                    <p>So, so you think you can <span class="lyric-hl" onclick="hackLyric(this, 'lh-1')">tell</span></p>
+                    <p>Heaven from <span class="lyric-hl" onclick="hackLyric(this, 'lh-2')">hell?</span></p>
+                    <p>Blue skies from <span class="lyric-hl" onclick="hackLyric(this, 'lh-3')">pain?</span></p>
+                </div>
+
+                <div id="lh-1" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Core Question</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">"Tell" here means distinguish. The band is asking if Syd (or the listener) can truly separate reality from illusion anymore.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-floyd-fire">
+                        <span class="font-mono text-floyd-fire text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">When we are going through a very confusing or painful time, why is it so hard to see reality clearly?</p>
+                    </div>
+                </div>
+                <div id="lh-2" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Metaphor</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">Fame might look like 'heaven', but the reality of the industry feels like 'hell'. They are often confused.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-floyd-fire">
+                        <span class="font-mono text-floyd-fire text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">Why do success and destruction often look exactly the same in the beginning?</p>
+                    </div>
+                </div>
+                <div id="lh-3" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Contrast</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">Mixing a visual (blue skies) with a feeling (pain). When you are deeply depressed, even a beautiful day feels painful.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-floyd-fire">
+                        <span class="font-mono text-floyd-fire text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">Can you remember a time when you were in a beautiful place, but you couldn't enjoy it because of your state of mind?</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 13: LYRIC HACKER II -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 13</h2>
+            <h1 class="font-sans font-black text-4xl md:text-5xl text-white mb-6 tracking-widest text-center uppercase">Lyric Hacker II</h1>
+
+            <div class="w-full max-w-4xl mx-auto floyd-panel p-10 md:p-14 text-center border-l-4 border-floyd-smoke">
+                <div class="space-y-6 text-3xl font-surreal italic text-gray-300 leading-relaxed">
+                    <p>Did they get you to <span class="lyric-hl" onclick="hackLyric(this, 'lh-4')">trade</span></p>
+                    <p>Your heroes for <span class="lyric-hl" onclick="hackLyric(this, 'lh-5')">ghosts?</span></p>
+                </div>
+
+                <div id="lh-4" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Deal</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">"They" are the record labels and society. Giving up your pure ideals for empty success.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-floyd-smoke">
+                        <span class="font-mono text-floyd-smoke text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">What is the danger of letting society or companies dictate what you should value in life?</p>
+                    </div>
+                </div>
+                <div id="lh-5" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Loss</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">Replacing living inspirations (heroes) with empty, haunting memories (ghosts). The loss of innocence.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-floyd-smoke">
+                        <span class="font-mono text-floyd-smoke text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">Have you ever given up a passion (hero) for something empty but stable (ghost)?</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 14: LYRIC HACKER III -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 14</h2>
+            <h1 class="font-sans font-black text-4xl md:text-5xl text-white mb-6 tracking-widest text-center uppercase">The Title</h1>
+
+            <div class="w-full max-w-4xl mx-auto floyd-panel p-10 md:p-14 text-center border-l-4 border-white">
+                <div class="space-y-6 text-3xl font-surreal italic text-gray-300 leading-relaxed">
+                    <p>How I <span class="lyric-hl" onclick="hackLyric(this, 'lh-6')">wish</span></p>
+                    <p>Wish you <span class="lyric-hl" onclick="hackLyric(this, 'lh-7')">were here</span></p>
+                </div>
+
+                <div id="lh-6" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Regret</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">The ultimate expression of longing. Recognizing the emptiness of success without the people you care about.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-white">
+                        <span class="font-mono text-white text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">Why does achieving a big goal often feel empty if we don't have anyone to share it with?</p>
+                    </div>
+                </div>
+                <div id="lh-7" class="hidden mt-10 bg-floyd-void p-6 rounded text-left border border-floyd-border">
+                    <span class="font-mono text-gray-500 font-bold text-[10px] uppercase tracking-widest">The Double Meaning</span>
+                    <p class="text-white font-sans text-xl mt-2 mb-4">Wishing Syd Barrett was physically there, but also wishing THEY (the band themselves) were mentally "there", instead of feeling disconnected.</p>
+                    <div class="bg-[#1e293b] p-4 border-l-2 border-white">
+                        <span class="font-mono text-white text-[10px] uppercase font-bold tracking-widest block mb-1">Follow-Up Question</span>
+                        <p class="text-gray-300 font-sans text-lg">Can you be physically present in a room, but completely "not there" mentally? How does it happen?</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 15: THE PRISM (Grammar Metaphor) -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 15: Mechanics</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">The Prism</h1>
+            
+            <div class="w-full max-w-5xl mx-auto flex flex-col md:flex-row items-center gap-12">
+                
+                <div class="flex flex-col items-center gap-4 shrink-0">
+                    <span class="font-sans font-bold text-lg text-gray-500 uppercase tracking-widest" id="lever-lbl-1">DIRECT QUESTION</span>
+                    <div class="lever-container lever-state-left" id="grammar-lever" onclick="toggleLever()">
+                        <div class="lever-knob"></div>
+                    </div>
+                    <span class="font-sans font-bold text-lg text-floyd-fire uppercase tracking-widest opacity-30" id="lever-lbl-2">EMBEDDED QUESTION</span>
+                    <p class="text-[10px] font-mono text-gray-500 uppercase text-center mt-2">Click to refract</p>
+                </div>
+
+                <div class="flex-1 floyd-panel w-full p-10 min-h-[250px] flex items-center justify-center relative overflow-hidden">
+                    <!-- DIRECT -->
+                    <div class="text-active absolute inset-0 flex flex-col items-center justify-center transition-all duration-500 p-8" id="text-active" style="opacity: 1; transform: translateX(0);">
+                        <p class="font-sans font-bold text-3xl text-gray-400 mb-4 text-center">"<u class="decoration-gray-500">Can you tell</u> heaven from hell?"</p>
+                        <span class="font-mono text-gray-400 font-bold text-[10px] uppercase tracking-widest border border-gray-600 px-3 py-1 rounded bg-[#020617]">Basic & Direct</span>
+                    </div>
+
+                    <!-- EMBEDDED -->
+                    <div class="text-passive absolute inset-0 flex flex-col items-center justify-center transition-all duration-500 p-8" id="text-passive" style="opacity: 0; transform: translateX(20px);">
+                        <p class="font-surreal font-bold italic text-4xl text-white mb-4 text-center leading-relaxed">"<span class="text-floyd-fire">Do you think</span> <u class="text-white decoration-white">you can tell</u> heaven from hell?"</p>
+                        <span class="font-mono text-[#020617] text-[10px] font-bold uppercase tracking-widest border border-floyd-fire bg-floyd-fire px-3 py-1 rounded">Softened & Poetic</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 16: SYNTAX BLUEPRINT -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 16: Structure</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">The Blueprint</h1>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-5xl mx-auto flex flex-col items-center gap-8 border-t-2 border-floyd-border">
+                <div class="flex flex-col md:flex-row gap-4 items-center w-full justify-center">
+                    <div class="bg-floyd-void p-6 text-center w-full md:w-5/12 border border-floyd-border">
+                        <span class="block text-gray-500 font-mono text-[10px] font-bold uppercase tracking-widest mb-2">The Intro Phrase</span>
+                        <span class="text-2xl font-sans font-black text-white">Do you think...</span>
+                    </div>
+                    <i class="fa-solid fa-plus text-2xl text-floyd-fire hidden md:block"></i>
+                    <i class="fa-solid fa-plus text-2xl text-floyd-fire md:hidden"></i>
+                    <div class="bg-[#1e293b] p-6 border border-floyd-fire rounded text-center w-full md:w-5/12 shadow-[0_0_15px_rgba(234,88,12,0.2)]">
+                        <span class="block text-floyd-fire font-mono text-[10px] font-bold uppercase tracking-widest mb-2">Normal Sentence Order</span>
+                        <span class="text-2xl font-sans font-black text-white">you can tell...</span>
+                    </div>
+                </div>
+                <p class="text-lg font-sans text-gray-400 mt-4 text-center border-t border-[#334155] pt-4">
+                    <i class="fa-solid fa-triangle-exclamation text-red-500 mr-2"></i> Warning: Never invert the verb twice! <br>
+                    <span class="line-through text-red-500">Do you think can you tell</span> &rarr; <strong class="text-white">Do you think you can tell</strong>
+                </p>
+            </div>
+        </section>
+
+        <!-- TRACK 17: SYSTEM CHECK I -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 17</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">System Patch I</h1>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-4xl mx-auto text-center border-t-2 border-floyd-fire">
+                <p class="font-sans text-2xl text-gray-300 mb-10 leading-relaxed">
+                    "Do you think <span class="text-white border-b-2 border-white px-2 pb-1"> _____ </span> a fake smile from a real one?"
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl mx-auto">
+                    <button class="bg-floyd-void border border-floyd-border p-6 font-sans font-bold text-xl text-gray-400 uppercase tracking-widest rounded hover:border-floyd-fire hover:text-white transition-colors" onclick="checkPatch(this, false, 'd1-hub')">
+                        can he tell
+                    </button>
+                    <button class="bg-floyd-void border border-floyd-border p-6 font-sans font-bold text-xl text-gray-400 uppercase tracking-widest rounded hover:border-floyd-fire hover:text-white transition-colors" onclick="checkPatch(this, true, 'd1-hub')">
+                        he can tell
+                    </button>
+                </div>
+                
+                <div id="d1-hub" class="hidden mt-8 font-mono text-floyd-fire text-sm font-bold tracking-widest uppercase">> Correct. Keep standard Subject + Verb order in the embedded clause.</div>
+            </div>
+        </section>
+
+        <!-- TRACK 18: SYSTEM CHECK II -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 18</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">System Patch II</h1>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-4xl mx-auto text-center border-t-2 border-floyd-smoke">
+                <p class="font-sans text-2xl text-gray-300 mb-10 leading-relaxed">
+                    "I want to know if they <span class="text-white border-b-2 border-white px-2 pb-1"> _____ </span> their heroes for ghosts."
+                </p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl mx-auto">
+                    <button class="bg-floyd-void border border-floyd-border p-6 font-sans font-bold text-xl text-gray-400 uppercase tracking-widest rounded hover:border-floyd-smoke hover:text-white transition-colors" onclick="checkPatch(this, true, 'd2-hub')">
+                        traded
+                    </button>
+                    <button class="bg-floyd-void border border-floyd-border p-6 font-sans font-bold text-xl text-gray-400 uppercase tracking-widest rounded hover:border-floyd-smoke hover:text-white transition-colors" onclick="checkPatch(this, false, 'd2-hub')">
+                        did trade
+                    </button>
+                </div>
+                
+                <div id="d2-hub" class="hidden mt-8 font-mono text-floyd-smoke text-sm font-bold tracking-widest uppercase">> Correct. Remove the auxiliary 'did' in an embedded question.</div>
+            </div>
+        </section>
+
+        <!-- TRACK 19: TIMELINE SEQUENCER -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-fire text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 19: Sequencing</h2>
+            <h1 class="font-sans font-black text-4xl md:text-5xl text-white mb-6 tracking-widest text-center uppercase">The Journey of Selling Out</h1>
+            <p class="font-mono text-gray-500 text-xs mb-10 text-center uppercase tracking-widest">Click the stages in chronological order</p>
+
+            <div class="floyd-panel p-10 w-full max-w-4xl mx-auto">
+                <div class="flex flex-col gap-4 w-full" id="timeline-container">
+                    <div class="bg-floyd-void border border-floyd-border p-6 rounded text-xl font-surreal italic font-bold flex items-center justify-between cursor-pointer hover:border-floyd-fire transition-colors timeline-item text-gray-400" data-order="3" onclick="selectTimeline(this)">
+                        <span>The Void ("Swimming in a fish bowl")</span>
+                        <span class="timeline-number font-sans font-black text-floyd-void text-xl bg-floyd-fire w-8 h-8 rounded-full flex items-center justify-center hidden"></span>
+                    </div>
+                    <div class="bg-floyd-void border border-floyd-border p-6 rounded text-xl font-surreal italic font-bold flex items-center justify-between cursor-pointer hover:border-floyd-fire transition-colors timeline-item text-gray-400" data-order="1" onclick="selectTimeline(this)">
+                        <span>The Illusion ("Can you tell heaven from hell?")</span>
+                        <span class="timeline-number font-sans font-black text-floyd-void text-xl bg-floyd-fire w-8 h-8 rounded-full flex items-center justify-center hidden"></span>
+                    </div>
+                    <div class="bg-floyd-void border border-floyd-border p-6 rounded text-xl font-surreal italic font-bold flex items-center justify-between cursor-pointer hover:border-floyd-fire transition-colors timeline-item text-gray-400" data-order="4" onclick="selectTimeline(this)">
+                        <span>The Regret ("Wish you were here")</span>
+                        <span class="timeline-number font-sans font-black text-floyd-void text-xl bg-floyd-fire w-8 h-8 rounded-full flex items-center justify-center hidden"></span>
+                    </div>
+                    <div class="bg-floyd-void border border-floyd-border p-6 rounded text-xl font-surreal italic font-bold flex items-center justify-between cursor-pointer hover:border-floyd-fire transition-colors timeline-item text-gray-400" data-order="2" onclick="selectTimeline(this)">
+                        <span>The Deal ("Trade a walk-on part for a lead role")</span>
+                        <span class="timeline-number font-sans font-black text-floyd-void text-xl bg-floyd-fire w-8 h-8 rounded-full flex items-center justify-center hidden"></span>
+                    </div>
+                </div>
+            </div>
+            <div id="timeline-hub" class="hidden mt-6 p-4 border-l-4 border-floyd-fire bg-floyd-void font-mono text-gray-400 text-[10px] font-bold w-full max-w-4xl mx-auto text-left tracking-widest uppercase">> Sequence clear. From naive illusion to the empty regret.</div>
+        </section>
+
+        <!-- TRACK 20: VOCAL BOOTH -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Track 20: Tone</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">Vocal Booth</h1>
+            
+            <div class="floyd-panel p-10 md:p-14 w-full max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between text-center gap-8 border-t-2 border-[#333]">
+                <div class="w-full md:w-5/12 bg-floyd-void p-8 rounded border border-floyd-border">
+                    <span class="block text-gray-500 font-mono text-xs font-bold uppercase tracking-widest mb-4">Singing Technique</span>
+                    <span class="text-2xl font-bold font-sans text-white tracking-widest uppercase">Over-produced</span>
+                </div>
+                <div class="text-4xl text-floyd-fire hidden md:block"><i class="fa-solid fa-microphone-lines"></i></div>
+                <div class="w-full md:w-5/12 bg-[#1e293b] p-8 rounded shadow-[0_0_20px_rgba(234,88,12,0.15)] border border-floyd-fire">
+                    <span class="block text-floyd-fire font-mono text-xs font-bold uppercase tracking-widest mb-4">Pink Floyd Method</span>
+                    <span class="text-3xl font-bold font-sans text-white tracking-widest uppercase"><span class="font-surreal italic text-floyd-fire">Acoustic & Raw</span></span>
+                </div>
+            </div>
+            <p class="text-gray-400 font-sans mt-10 text-center max-w-2xl text-xl">
+                The vocals here are tired, honest, and stripped down. It shouldn't sound like a pop song; it should sound like a confession around a campfire.
+            </p>
+        </section>
+
+        <!-- TRACK 21: RAPID FIRE -->
+        <section class="slide" id="slide-rapid">
+            <h2 class="font-mono text-floyd-void bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-[0.3em] mb-4 rounded inline-block">High Pressure</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-6 tracking-widest text-center uppercase">Perception Test</h1>
+            <p class="font-sans text-gray-400 text-xl mb-10 text-center max-w-2xl">Use embedded questions to answer. You have <strong class="text-floyd-fire">15 seconds</strong> per question!</p>
+
+            <div class="floyd-panel p-10 rounded w-full max-w-4xl mx-auto text-center border-4 border-[#333] relative overflow-hidden" id="rap-container">
+                <div id="rap-bg-flash" class="absolute inset-0 bg-floyd-fire opacity-0 pointer-events-none transition-opacity duration-300"></div>
+                <div class="relative z-10">
+                    <div class="text-5xl mb-6 text-gray-500 inline-block p-4"><i class="fa-solid fa-stopwatch"></i></div>
+                    <p class="font-sans font-bold text-3xl md:text-4xl text-white mb-10 h-24 flex items-center justify-center" id="rap-q">"Do you think you can tell when someone is lying to you?"</p>
+                    
+                    <div class="w-full h-2 bg-floyd-void mb-8 overflow-hidden rounded border border-floyd-border">
+                        <div id="rap-timer" class="h-full bg-floyd-fire w-full transition-all linear"></div>
+                    </div>
+
+                    <button id="rap-btn" onclick="startRapid()" class="btn-fire px-10 py-4 text-xl border border-floyd-border">Start Timer</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 22: VOICE NOTE -->
+        <section class="slide">
+            <h2 class="font-mono text-white bg-floyd-fire px-2 py-1 text-[10px] font-bold uppercase tracking-[0.3em] mb-4 rounded inline-block">Roleplay</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">The Lost Friend</h1>
+
+            <div class="w-full max-w-[340px] mx-auto bg-floyd-void rounded-[2rem] border-8 border-[#1e293b] h-[550px] shadow-[0_20px_50px_rgba(0,0,0,0.9)] relative flex flex-col overflow-hidden">
+                <div class="bg-[#020617] p-4 text-center border-b border-[#1e293b] flex justify-between items-center">
+                    <span class="font-sans font-bold text-floyd-fire text-xs animate-pulse">REC</span>
+                    <p class="font-sans font-bold text-gray-500 text-sm">To: Old Friend</p>
+                    <i class="fa-solid fa-microphone text-gray-600"></i>
+                </div>
+                
+                <div class="flex-1 p-8 flex flex-col justify-center text-center bg-floyd-void relative">
+                    <p class="font-sans font-bold text-gray-300 text-lg mb-6 leading-relaxed relative z-10">Record a 45s message to a friend you lost touch with, wishing they were here.</p>
+                    <div class="bg-[#0f172a] p-4 border border-[#1e293b] rounded-sm relative z-10 text-left">
+                        <p class="font-mono text-gray-500 text-[10px] uppercase font-bold tracking-widest mb-2">Instructions:</p>
+                        <p class="font-sans text-sm text-gray-300">Recall a memory from the past.</p>
+                        <p class="font-sans text-sm text-gray-300 mt-2">Use an embedded question: <strong class="text-floyd-fire">"I wonder if you remember..."</strong> or <strong class="text-floyd-fire">"Do you think you can recall..."</strong></p>
+                    </div>
+                </div>
+
+                <div class="bg-[#020617] p-6 border-t border-[#1e293b] flex flex-col items-center justify-center h-40 relative">
+                    <button id="vn-btn" onmousedown="startVN()" onmouseup="stopVN()" onmouseleave="stopVN()" ontouchstart="startVN()" ontouchend="stopVN()" class="w-20 h-20 rounded-full bg-floyd-fire flex items-center justify-center text-floyd-void text-3xl transition-transform active:scale-95 border-4 border-[#1e293b] shadow-[0_0_20px_rgba(234,88,12,0.5)]">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+
+                    <div id="vn-overlay" class="absolute inset-0 bg-floyd-void flex flex-col items-center justify-center gap-4 opacity-0 pointer-events-none transition-opacity px-6 border-t border-[#1e293b]">
+                        <span class="font-sans font-black text-xl text-floyd-fire uppercase tracking-widest rec-glow px-3 py-1 rounded">Recording</span>
+                        <div class="w-full h-1 bg-[#1e293b] overflow-hidden">
+                            <div id="vn-prog" class="h-full bg-floyd-fire w-0"></div>
+                        </div>
+                        <span id="vn-time" class="font-mono font-bold text-floyd-fire text-sm">0:00 / 0:45</span>
+                    </div>
+                </div>
+            </div>
+            <div id="vn-hub" class="hidden mt-6 text-center font-mono text-gray-500 text-xs font-bold tracking-widest uppercase animate-pulse">> Audio Sent. Two lost souls.</div>
+        </section>
+
+        <!-- TRACK 23: THE CROSSROADS -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-void bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-[0.3em] mb-2 text-center rounded inline-block">The Dilemma</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">The Crossroads</h1>
+
+            <div class="w-full max-w-5xl mx-auto flex flex-col md:flex-row gap-6 items-stretch h-full min-h-[400px]">
+                <div class="md:w-1/3 floyd-panel p-8 text-center flex flex-col justify-center border-t-2 border-floyd-border">
+                    <i class="fa-solid fa-scale-balanced text-5xl text-gray-500 mb-6"></i>
+                    <p class="font-sans font-bold text-xl text-white mb-6">You have two options for your future career.</p>
+                    <p class="font-mono text-[10px] text-gray-500 font-bold uppercase tracking-widest">Choose and defend for 30s.</p>
+                </div>
+
+                <div class="md:w-2/3 flex flex-col gap-4 relative" id="cross-options">
+                    <button onclick="selectPath('white')" class="flex-1 bg-floyd-void border border-floyd-border rounded border-l-8 border-l-white flex flex-col justify-center p-8 text-left group hover:bg-[#0f172a] transition-colors">
+                        <h3 class="font-surreal italic font-bold text-3xl text-white mb-2 group-hover:drop-shadow-[0_0_10px_rgba(255,255,255,0.8)] transition-all">Lead Role in a Cage</h3>
+                        <p class="font-sans text-gray-400">A very important, high-paying job where you are the boss, but you have zero creative freedom and feel trapped.</p>
+                    </button>
+                    <button onclick="selectPath('floyd-fire')" class="flex-1 bg-floyd-void border border-floyd-border rounded border-l-8 border-l-floyd-fire flex flex-col justify-center p-8 text-left group hover:bg-[#0f172a] transition-colors">
+                        <h3 class="font-surreal italic font-bold text-3xl text-white mb-2 group-hover:text-floyd-fire transition-colors">Walk-on Part in the War</h3>
+                        <p class="font-sans text-gray-400">A tiny, almost insignificant role in an amazing, chaotic project you truly believe in, with total freedom.</p>
+                    </button>
+                </div>
+
+                <div class="md:w-2/3 hidden floyd-panel rounded flex-col items-center justify-center p-10 border-t-4" id="cross-timer">
+                    <h3 class="font-sans font-black text-3xl text-white mb-6 tracking-widest uppercase" id="ct-title">Defend your choice!</h3>
+                    <div class="w-full h-2 bg-floyd-void rounded mb-8 overflow-hidden shadow-inner border border-floyd-border">
+                        <div id="ct-bar" class="h-full w-full transition-all linear"></div>
+                    </div>
+                    <p class="font-mono text-5xl font-bold text-white" id="ct-clock">0:30</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK 24: PLATINUM RECORD -->
+        <section class="slide">
+            <h2 class="font-mono text-floyd-smoke text-[10px] font-bold uppercase tracking-[0.3em] mb-2 text-center">Track 24</h2>
+            <h1 class="font-sans font-black text-4xl md:text-6xl text-white mb-10 tracking-widest text-center uppercase">Curtain Call</h1>
+            <div class="text-center relative z-20 flex flex-col items-center justify-center h-full">
+                <div class="relative mb-12">
+                    <div class="absolute inset-0 bg-floyd-fire rounded-full blur-[60px] opacity-20 w-64 h-64"></div>
+                    <div class="w-72 h-72 rounded-full border-[10px] border-[#0f172a] flex flex-col items-center justify-center bg-[#020617] shadow-2xl relative vinyl-spin z-10">
+                        <div class="absolute inset-2 rounded-full border border-white/5"></div>
+                        <div class="absolute inset-6 rounded-full border border-white/5"></div>
+                        <div class="w-24 h-24 rounded-full bg-floyd-void border-4 border-floyd-border flex flex-col items-center justify-center shadow-inner z-20 overflow-hidden relative">
+                            <img src="https://i.scdn.co/image/ab67616d0000b2735d48e2f56d691f9a4e4b0bdf" class="absolute inset-0 w-full h-full object-cover opacity-80 mix-blend-screen grayscale-[20%]">
+                            <div class="w-4 h-4 rounded-full bg-floyd-void relative z-30 border border-white/20"></div>
+                        </div>
+                    </div>
+                </div>
+                <h1 class="text-5xl lg:text-7xl font-surreal font-bold mb-4 tracking-tight text-white italic drop-shadow-[0_0_15px_rgba(234,88,12,0.5)]">Platinum Record</h1>
+                <p class="text-xl text-floyd-smoke font-sans font-bold mb-12 uppercase tracking-widest">"You can tell the difference."</p>
+                <div class="flex gap-4">
+                    <button onclick="rate(1)" class="star text-4xl opacity-30 hover:opacity-100 transition-all cursor-pointer grayscale hover:grayscale-0">⭐</button>
+                    <button onclick="rate(2)" class="star text-4xl opacity-30 hover:opacity-100 transition-all cursor-pointer grayscale hover:grayscale-0">⭐</button>
+                    <button onclick="rate(3)" class="star text-4xl opacity-30 hover:opacity-100 transition-all cursor-pointer grayscale hover:grayscale-0">⭐</button>
+                    <button onclick="rate(4)" class="star text-4xl opacity-30 hover:opacity-100 transition-all cursor-pointer grayscale hover:grayscale-0">⭐</button>
+                    <button onclick="rate(5)" class="star text-4xl opacity-30 hover:opacity-100 transition-all cursor-pointer grayscale hover:grayscale-0">⭐</button>
+                </div>
+                <button onclick="location.reload()" class="mt-12 px-10 py-4 btn-fire text-sm">Exit Desert</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- PLAYER CONTROLS (Footer) -->
+    <footer class="h-[100px] bg-[#020617] border-t border-[#1e293b] fixed bottom-0 w-full z-40 flex items-center justify-between px-6 lg:px-8 shadow-[0_-10px_30px_rgba(0,0,0,0.9)]">
+        <div class="flex items-center gap-4 w-1/3">
+            <div class="w-14 h-14 rounded bg-[#0f172a] border border-[#1e293b] hidden md:flex items-center justify-center shadow-[0_0_10px_rgba(0,0,0,0.8)] overflow-hidden">
+                <img src="https://i.scdn.co/image/ab67616d0000b2735d48e2f56d691f9a4e4b0bdf" alt="Cover" class="w-full h-full object-cover filter contrast-125 grayscale-[20%] hover:grayscale-0 transition-all">
+            </div>
+            <div>
+                <h4 class="font-surreal italic font-bold text-white text-lg tracking-wider">Wish You Were Here</h4>
+                <p class="text-gray-500 text-[10px] font-mono uppercase font-bold tracking-widest">Wolffy Studios</p>
+            </div>
+        </div>
+
+        <div class="flex flex-col items-center w-1/3 gap-1">
+            <div class="flex items-center gap-6 md:gap-8">
+                <button onclick="prevSlide()" id="btn-prev" class="text-gray-600 hover:text-white transition-colors disabled:opacity-30"><i class="fa-solid fa-backward-step text-xl"></i></button>
+                <button onclick="togglePlay(this)" class="w-12 h-12 rounded-full bg-[#0f172a] border border-[#1e293b] text-white flex items-center justify-center hover:border-floyd-fire transition-all shadow-[0_0_10px_rgba(0,0,0,0.5)]"><i id="icon-play" class="fa-solid fa-play ml-1 hidden"></i><i id="icon-pause" class="fa-solid fa-pause"></i></button>
+                <button onclick="nextSlide()" id="btn-next" class="text-gray-600 hover:text-white transition-colors disabled:opacity-30"><i class="fa-solid fa-forward-step text-xl"></i></button>
+            </div>
+            <div class="w-full max-w-xs flex items-center gap-2">
+                <span class="text-[9px] font-mono text-gray-600" id="cur-step">01</span>
+                <div class="flex-1 h-1 bg-floyd-void rounded overflow-hidden">
+                    <div id="prog-bar" class="h-full bg-floyd-fire w-0 transition-all duration-300 shadow-[0_0_5px_#ea580c]"></div>
+                </div>
+                <span class="text-[9px] font-mono text-gray-600">24</span>
+            </div>
+        </div>
+
+        <div class="w-1/3 flex justify-end gap-4">
+            <button onclick="toggleTeacher()" class="bg-[#0f172a] border border-[#1e293b] w-10 h-10 md:w-12 md:h-12 rounded flex items-center justify-center text-gray-500 hover:text-white transition-colors">
+                <i class="fa-solid fa-record-vinyl text-sm"></i>
+            </button>
+            <button onclick="toggleFS()" class="bg-[#0f172a] border border-[#1e293b] w-10 h-10 md:w-12 md:h-12 rounded hidden md:flex items-center justify-center text-gray-500 hover:text-white transition-colors">
+                <i class="fa-solid fa-expand text-sm"></i>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        let current = 0;
+        const slides = document.querySelectorAll('.slide');
+        
+        function updateStage() {
+            slides.forEach(s => s.classList.remove('active'));
+            slides[current].classList.add('active');
+            
+            document.getElementById('cur-step').innerText = (current + 1).toString().padStart(2, '0');
+            document.getElementById('prog-bar').style.width = `${(current / (slides.length - 1)) * 100}%`;
+            document.getElementById('btn-prev').disabled = current === 0;
+            document.getElementById('btn-next').disabled = current === slides.length - 1;
+            document.getElementById('stage').scrollTop = 0;
+            
+            clearInterval(rapInt); clearInterval(vnInt); clearInterval(crossInt);
+        }
+
+        function nextSlide() { if(current < slides.length - 1) { current++; updateStage(); } }
+        function prevSlide() { if(current > 0) { current--; updateStage(); } }
+        function toggleFS() { if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); }
+
+        let isPlaying = true;
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            document.getElementById('icon-play').classList.toggle('hidden', isPlaying);
+            document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying);
+            document.querySelectorAll('.vinyl-spin').forEach(el => el.classList.toggle('paused', !isPlaying));
+        }
+
+        function toggleTeacher() { document.getElementById('teacher-panel').classList.toggle('open'); }
+        
+        function praise(txt) {
+            toggleTeacher();
+            const ov = document.getElementById('praise-overlay');
+            const pt = document.getElementById('praise-text');
+            pt.innerText = txt;
+            ov.classList.remove('opacity-0', 'pointer-events-none');
+            setTimeout(() => pt.classList.replace('scale-50', 'scale-100'), 50);
+            shootConfetti();
+            setTimeout(() => { 
+                pt.classList.replace('scale-100', 'scale-50'); 
+                ov.classList.add('opacity-0', 'pointer-events-none'); 
+            }, 2000);
+        }
+
+        function vibe(btn, text) {
+            document.getElementById('vibe-hub').classList.remove('hidden');
+            document.querySelectorAll('.mcq-btn').forEach(b => b.classList.remove('border-white', 'border-floyd-fire', 'border-floyd-smoke'));
+            
+            if(text === 'Friend') { btn.classList.add('border-white'); }
+            else { btn.classList.add('border-floyd-fire'); }
+            
+            shootConfetti(0.5);
+        }
+
+        function checkTrivia(btn, isCorrect) {
+            const btns = btn.parentElement.querySelectorAll('button');
+            btns.forEach(b => b.disabled = true);
+            if(isCorrect) {
+                btn.classList.add('border-floyd-fire');
+                btn.querySelector('span').classList.replace('text-gray-400', 'text-floyd-fire');
+                document.getElementById('trivia-hub').classList.remove('hidden');
+                shootConfetti();
+            } else {
+                btn.classList.add('shake', 'border-red-500');
+                btn.querySelector('span').classList.replace('text-gray-400', 'text-red-500');
+            }
+        }
+
+        // --- MATCH THE LABEL (Active Vocabulary) ---
+        let activeVocabWord = null;
+        let activeVocabBtn = null;
+
+        function pickVocab(btn, word) {
+            if(activeVocabBtn) activeVocabBtn.classList.remove('selected');
+            if(activeVocabWord === word) {
+                activeVocabWord = null;
+                activeVocabBtn = null;
+                return;
+            }
+            activeVocabWord = word;
+            activeVocabBtn = btn;
+            btn.classList.add('selected');
+        }
+
+        function dropVocab(zone, targetWord, hubId, title, question) {
+            if(zone.classList.contains('matched')) return; 
+            if(!activeVocabWord) {
+                zone.classList.add('shake');
+                setTimeout(() => zone.classList.remove('shake'), 400);
+                return;
+            }
+            if(activeVocabWord === targetWord) {
+                zone.classList.add('matched');
+                zone.querySelector('.drop-slot').innerText = targetWord;
+                activeVocabBtn.classList.remove('selected');
+                activeVocabBtn.classList.add('used');
+                activeVocabWord = null;
+                activeVocabBtn = null;
+
+                const hub = document.getElementById(hubId);
+                const titleNum = hubId.split('-')[2];
+                document.getElementById(`hub-title-${titleNum}`).innerText = title;
+                document.getElementById(`hub-q-${titleNum}`).innerText = question;
+                hub.classList.remove('hidden');
+                shootConfetti();
+                
+                const slide = zone.closest('.slide');
+                if(slide.querySelectorAll('.matched').length === 4) {
+                    setTimeout(() => shootConfetti(2), 500);
+                }
+            } else {
+                zone.classList.add('shake');
+                setTimeout(() => zone.classList.remove('shake'), 400);
+            }
+        }
+
+        function checkTF(btn, isCorrect, hub) {
+            const btns = btn.parentElement.querySelectorAll('button');
+            btns.forEach(b => b.disabled = true);
+            if(isCorrect) {
+                btn.classList.replace('bg-transparent', 'bg-floyd-fire');
+                btn.classList.replace('text-gray-500', 'text-white');
+                btn.classList.replace('border-gray-700', 'border-floyd-fire');
+                document.getElementById(hub).classList.remove('hidden');
+                shootConfetti();
+            } else {
+                btn.classList.add('shake', 'border-red-500', 'text-red-500');
+            }
+        }
+
+        function hackLyric(el, hubId) {
+            el.closest('.slide').querySelectorAll('.lyric-hl').forEach(h => h.classList.remove('active'));
+            el.closest('.slide').querySelectorAll('[id^="lh-"]').forEach(h => h.classList.add('hidden'));
+            
+            el.classList.add('active');
+            document.getElementById(hubId).classList.remove('hidden');
+            shootConfetti(0.5);
+        }
+
+        // MECHANICS: ATTITUDE SWITCH
+        function toggleLever() {
+            const container = document.getElementById('grammar-lever');
+            const activeText = document.getElementById('text-active');
+            const passiveText = document.getElementById('text-passive');
+            const lbl1 = document.getElementById('lever-lbl-1');
+            const lbl2 = document.getElementById('lever-lbl-2');
+
+            if(container.classList.contains('lever-state-left')) {
+                container.classList.replace('lever-state-left', 'lever-state-right');
+                activeText.style.opacity = '0'; activeText.style.transform = 'translateX(-20px)';
+                passiveText.style.opacity = '1'; passiveText.style.transform = 'translateX(0)';
+                lbl1.classList.add('opacity-30'); lbl2.classList.remove('opacity-30');
+                shootConfetti();
+            } else {
+                container.classList.replace('lever-state-right', 'lever-state-left');
+                passiveText.style.opacity = '0'; passiveText.style.transform = 'translateX(20px)';
+                activeText.style.opacity = '1'; activeText.style.transform = 'translateX(0)';
+                lbl2.classList.add('opacity-30'); lbl1.classList.remove('opacity-30');
+            }
+        }
+
+        function checkPatch(btn, isCorrect, hub) {
+            const btns = btn.parentElement.querySelectorAll('button');
+            btns.forEach(b => b.disabled = true);
+            if(isCorrect) {
+                btn.classList.replace('bg-floyd-void', 'bg-white');
+                btn.classList.replace('text-gray-400', 'text-floyd-void');
+                btn.classList.replace('border-floyd-border', 'border-white');
+                document.getElementById(hub).classList.remove('hidden');
+                shootConfetti();
+            } else {
+                btn.classList.add('shake', 'border-red-500', 'text-red-500');
+            }
+        }
+
+        let tlClick = 0;
+        const tlExp = [1, 2, 3, 4];
+        function selectTimeline(btn) {
+            if(btn.classList.contains('border-floyd-fire')) return;
+            const ord = parseInt(btn.getAttribute('data-order'));
+            
+            if(ord === tlExp[tlClick]) {
+                tlClick++;
+                btn.classList.replace('border-floyd-border', 'border-floyd-fire');
+                btn.classList.replace('text-gray-400', 'text-white');
+                const num = btn.querySelector('.timeline-number');
+                num.innerText = tlClick;
+                num.classList.remove('hidden');
+                if(tlClick === 4) { document.getElementById('timeline-hub').classList.remove('hidden'); shootConfetti(); }
+            } else {
+                btn.classList.add('shake', 'border-red-500', 'text-red-500');
+                setTimeout(() => btn.classList.remove('shake', 'border-red-500', 'text-red-500'), 400);
+            }
+        }
+
+        const rapQ = [
+            "Do you think you can tell when someone is lying to you?",
+            "Can you tell a fake friend from a real one?",
+            "Do you think you can tell value from price?"
+        ];
+        let rapIdx = 0; let rapInt;
+        function startRapid() {
+            document.getElementById('rap-btn').style.display = 'none';
+            document.getElementById('rap-container').classList.replace('border-[#333]', 'border-floyd-fire');
+            document.getElementById('rap-container').classList.add('shadow-[0_0_30px_rgba(234,88,12,0.3)]');
+            runRapRound();
+        }
+        function runRapRound() {
+            if(rapIdx >= rapQ.length) {
+                document.getElementById('rap-q').innerText = "TEST COMPLETE.";
+                document.getElementById('rap-q').classList.replace('text-white', 'text-floyd-fire');
+                document.getElementById('rap-timer').style.width = '0%';
+                shootConfetti(2);
+                return;
+            }
+            document.getElementById('rap-q').innerText = '"' + rapQ[rapIdx] + '"';
+            
+            const flash = document.getElementById('rap-bg-flash');
+            flash.classList.remove('opacity-0');
+            setTimeout(() => flash.classList.add('opacity-0'), 150);
+
+            let w = 100; const bar = document.getElementById('rap-timer');
+            clearInterval(rapInt);
+            rapInt = setInterval(() => {
+                w -= (100/150);
+                bar.style.width = w + '%';
+                if(w <= 0) { clearInterval(rapInt); rapIdx++; runRapRound(); }
+            }, 100);
+        }
+
+        let vnInt; let vnSecs = 45;
+        function startVN() {
+            const btn = document.getElementById('vn-btn');
+            btn.classList.replace('bg-floyd-fire', 'bg-white');
+            btn.classList.replace('text-floyd-void', 'text-floyd-fire');
+            btn.classList.replace('border-[#1e293b]', 'border-white');
+            document.getElementById('vn-overlay').classList.remove('opacity-0', 'pointer-events-none');
+            vnSecs = 45;
+            document.getElementById('vn-time').innerText = `0:${vnSecs.toString().padStart(2,'0')} / 0:45`;
+            
+            vnInt = setInterval(() => {
+                vnSecs--;
+                document.getElementById('vn-time').innerText = `0:${vnSecs.toString().padStart(2,'0')} / 0:45`;
+                document.getElementById('vn-prog').style.width = `${((45-vnSecs)/45)*100}%`;
+                if(vnSecs <= 0) stopVN();
+            }, 1000);
+        }
+        function stopVN() {
+            clearInterval(vnInt);
+            const btn = document.getElementById('vn-btn');
+            btn.classList.replace('bg-white', 'bg-floyd-fire');
+            btn.classList.replace('text-floyd-fire', 'text-floyd-void');
+            btn.classList.replace('border-white', 'border-[#1e293b]');
+            document.getElementById('vn-overlay').classList.add('opacity-0', 'pointer-events-none');
+            if(vnSecs < 42) { document.getElementById('vn-hub').classList.remove('hidden'); shootConfetti(); }
+        }
+
+        let crossInt;
+        function selectPath(color) {
+            document.getElementById('cross-options').style.display = 'none';
+            const tmr = document.getElementById('cross-timer');
+            tmr.classList.replace('hidden', 'flex');
+            tmr.classList.add('border-' + color);
+            if(color === 'white') {
+                tmr.classList.add(`shadow-[0_0_30px_rgba(255,255,255,0.4)]`);
+            } else {
+                tmr.classList.add(`shadow-[0_0_30px_rgba(234,88,12,0.6)]`);
+            }
+            
+            let w = 100; let secs = 30;
+            const bar = document.getElementById('ct-bar');
+            bar.classList.add('bg-' + color);
+            
+            crossInt = setInterval(() => {
+                w -= (100/300); bar.style.width = w + '%';
+                if(w % (100/30) < (100/300)) { secs--; document.getElementById('ct-clock').innerText = `0:${secs.toString().padStart(2,'0')}`; }
+                if(w <= 0) { 
+                    clearInterval(crossInt); 
+                    document.getElementById('ct-title').innerText = "TIME IS UP."; 
+                    document.getElementById('ct-clock').classList.add(`text-${color}`);
+                    shootConfetti(); 
+                }
+            }, 100);
+        }
+
+        function rate(stars) {
+            document.querySelectorAll('.star').forEach((s, i) => {
+                if(i < stars) s.classList.remove('opacity-30', 'grayscale');
+                else s.classList.add('opacity-30', 'grayscale');
+            });
+            shootConfetti();
+        }
+
+        function shootConfetti(sec=1) {
+            if (typeof confetti !== 'function') return;
+            var duration = sec * 1000; var end = Date.now() + duration;
+            (function frame() {
+                confetti({ particleCount: 3, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#ea580c', '#cbd5e1', '#ffffff'] });
+                confetti({ particleCount: 3, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#ea580c', '#cbd5e1', '#ffffff'] });
+                if (Date.now() < end) requestAnimationFrame(frame);
+            }());
+        }
+
+        window.onload = updateStage;
+    </script>
+</body>
+</html>
